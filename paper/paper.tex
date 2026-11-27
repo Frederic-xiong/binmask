@@ -1,0 +1,292 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,graphicx,xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+
+\title{Raw 0/1 Masks Stall Plug-and-Play Flow Matching:\\
+\large A Step-Size Effect, Not Missing Information}
+\author{Freddy Xiong\\ \texttt{thefredericx@gmail.com}}
+\date{Technical report}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Single-pixel and coded-aperture cameras use masks that either block light or
+let it through, so every row of the sensing matrix is 0/1. These matrices are
+badly conditioned. The usual fix is differential measurement: take one extra
+total-intensity reading and subtract it, which turns the 0/1 patterns into
+$\pm1$ patterns. We wanted to know if a learned flow-matching prior makes that
+extra step unnecessary. On $32\times32$ MNIST it does not, at least not with
+a gradient data step. Plug-and-play flow matching (PnP-Flow) with that
+data step gives clean but wrong digits from 0/1 measurements, and
+scores 10.5\,dB PSNR whether it gets 5\% or 50\% of the measurements. We trace
+this to the step size. About half the energy of a 0/1 matrix sits along the
+all-ones direction, which makes $s_{\max}$ 6 to 13 times larger than the next
+singular value, and a step scaled by $1/s_{\max}^2$ hardly moves anything else.
+If we precondition the data step with $(AA^\top)^{-1}$, 0/1 measurements come
+within 0.3\,dB of $\pm1$ at every ratio (23.9 vs 23.9\,dB at 10\%, 38.6 vs
+38.9\,dB at 50\%). A single all-ones row causes a milder version of the same
+problem, and it explains why $\pm1$ falls behind Gaussian sensing under
+PnP-Flow.
+\end{abstract}
+
+\section{Introduction}
+
+A single-pixel camera \citep{duarte2008single} or a lensless coded-aperture
+camera \citep{asif2017flatcam,antipa2018diffusercam} never records the image
+directly. Each reading is the scene seen through a mask pattern, so
+\begin{equation}
+y = Ax + \eta,
+\end{equation}
+where $x\in\mathbb R^n$ is the image, each row of $A\in\mathbb R^{m\times n}$
+is one mask, and $\eta$ is noise. With fewer measurements than pixels
+($m<n$) we need some prior knowledge about $x$ to get it back.
+
+Compressed sensing \citep{candes2006robust,donoho2006compressed} says this
+works well when $x$ is sparse in some basis, like wavelets, and $A$ is
+random, typically Gaussian or $\pm1$. Real masks can't do negative values,
+though. A mask element blocks light or passes it, so the rows are 0/1, and
+they all share a large positive mean. That pushes the rows toward the same
+direction and leaves $A$ badly conditioned.
+
+This is well known in optics. Differential ghost imaging
+\citep{ferri2010differential} subtracts a scaled total-intensity signal from
+every measurement, and differential or complementary patterns are now
+standard in single-pixel imaging \citep{edgar2019principles}. We use this as
+our baseline and don't claim it as anything new.
+
+Reconstruction has changed a lot in the meantime. Hand-designed sparsity
+priors have largely given way to learned ones: GANs
+\citep{bora2017compressed}, then diffusion models
+\citep{chung2023diffusion,wang2023ddnm}, and most recently flow matching
+\citep{lipman2023flow,liu2023flow,martin2025pnpflow}. It seems reasonable to
+hope that a strong learned prior would make the mask matter less, maybe
+enough to reconstruct straight from 0/1 measurements. That's what we test.
+
+We compare 0/1, $\pm1$ and Gaussian matrices at four measurement ratios with
+two reconstruction methods, FISTA with a wavelet prior and PnP-Flow, tuning
+every hyperparameter on held-out images. PnP-Flow breaks down on 0/1, and to
+see whether the measurements or the solver are to blame we try
+preconditioning its data step. Preconditioning and pseudo-inverse projections
+are not our idea \citep{wang2023ddnm}. The contribution here is the
+controlled comparison and the explanation for what goes wrong.
+
+\section{Setup}
+
+\subsection{Sensing matrices}
+All matrices have unit-norm rows and come from a fixed random seed.
+\begin{itemize}
+\item \textbf{Gaussian}: i.i.d.\ $\mathcal N(0,1)$ entries.
+\item \textbf{Binary 0/1}: i.i.d.\ entries, 0 or 1 with probability $1/2$,
+which is what a physical mask can actually do.
+\item \textbf{Binary $\pm1$}: $m-1$ random $\pm1$ rows plus one row of all
+ones.
+\end{itemize}
+The $\pm1$ matrix is the differential scheme of
+\citep{ferri2010differential,edgar2019principles} written as a matrix. For a
+0/1 mask $b$,
+\begin{equation}
+(2b-\mathbf 1)^\top x = 2\,b^\top x - \mathbf 1^\top x ,
+\label{eq:pm}
+\end{equation}
+so any $\pm1$ measurement can be built from a 0/1 measurement plus the total
+intensity $\mathbf 1^\top x$. Getting $\mathbf 1^\top x$ costs one extra shot
+with the aperture fully open. To describe conditioning we report
+$\kappa(A)=s_{\max}/s_{\min}$, and also how much of $\|A\|_F^2$ lies along
+$\mathbf 1/\sqrt n$.
+
+\subsection{Reconstruction methods}
+
+\paragraph{FISTA.}
+Let $W$ be the orthonormal 3-level Haar transform. We solve
+\begin{equation}
+\min_x\ \tfrac12\|Ax-y\|_2^2 + \lambda\|W_{\mathrm d}x\|_1
+\end{equation}
+with FISTA \citep{beck2009fast}, where $W_{\mathrm d}$ keeps only the detail
+coefficients. We leave the $4\times4$ coarse band unpenalized, as is usual.
+Every iteration takes a gradient step of size $1/L$, with $L=s_{\max}^2$, and
+then soft-thresholds. Because $L$ is set by the largest singular value,
+directions with small singular values converge slowly. We therefore run
+FISTA for up to 3000 iterations.
+
+\paragraph{PnP-Flow.}
+Flow matching \citep{lipman2023flow,liu2023flow} learns a velocity field
+$v_\theta(x_t,t)$ along the straight path $x_t=(1-t)z+tx$ between noise $z$
+and an image $x$, trained with the loss $\|v_\theta(x_t,t)-(x-z)\|^2$. A
+denoiser falls out of this for free, $D_t(u)=u+(1-t)v_\theta(u,t)$. Rectified
+flow is motivated by optimal transport and favors straight paths from noise
+to data, which is why it can sample in few steps \citep{liu2023flow}.
+PnP-Flow \citep{martin2025pnpflow} steps $t$ from 0 to 1 and repeats three
+things: a data step toward $y$, re-noising to level $t$, and applying $D_t$.
+We compare two data steps,
+\begin{align}
+\text{gradient:}\quad & z = x - \tfrac{\gamma}{L}\, A^\top(Ax-y),
+\label{eq:grad}\\
+\text{preconditioned:}\quad & z = x - \gamma\, A^\top(AA^\top+\delta I)^{-1}(Ax-y).
+\label{eq:precond}
+\end{align}
+The gradient step (\ref{eq:grad}) is the data step of
+\citep{martin2025pnpflow}, except that they shrink the step over time as
+$\gamma(1-t)^\alpha$ and we keep $\gamma$ fixed. Along a right singular
+vector with singular value $s_i$, the gradient step removes a fraction
+$\gamma s_i^2/s_{\max}^2$ of the residual. When
+one singular value is far larger than the others, every other direction
+barely changes. The preconditioned step (\ref{eq:precond}) instead removes
+the same fraction $\gamma$ along every direction in the row space. With
+$\gamma=1$ and $\delta=0$ it is an exact projection onto $\{x:Ax=y\}$, the
+same as the range-space step in DDNM \citep{wang2023ddnm}. We set $\delta$ to
+$10^{-3}$ times the mean diagonal of $AA^\top$.
+
+\subsection{Data and evaluation}
+Images are MNIST digits \citep{lecun1998gradient} resized to $32\times32$
+($n=1024$). The prior is a small U-Net, 0.26M parameters, trained on a CPU
+for 20 epochs over the 60{,}000 training images. We test ratios
+$m/n\in\{0.05,0.1,0.25,0.5\}$ with noise level $\sigma=0.01$. For each matrix
+and ratio, $\lambda$ and both $\gamma$'s are picked by PSNR on 32 validation
+images, and we checked that none of the picks landed on the edge of its grid.
+Results are on 200 different test images over 3 matrix seeds, given as PSNR
+and SSIM with 95\% confidence intervals.
+
+\section{Results}
+
+\begin{table}[t]
+\centering\small
+\input{table_main.tex}
+\caption{Condition number $\kappa$, and PSNR (dB, mean $\pm$ 95\% CI) / SSIM,
+for FISTA at 1000 iterations and both PnP-Flow variants at 20 steps.}
+\label{tab:main}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\input{table_spectrum.tex}
+\caption{The two largest singular values of $A$, and the share of
+$\|A\|_F^2$ along the all-ones direction (mean over 3 seeds).}
+\label{tab:spectrum}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_ratio.pdf}
+\caption{PSNR against measurement ratio.}
+\label{fig:ratio}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_iters.pdf}
+\caption{PSNR against iterations (FISTA) and network evaluations (PnP-Flow)
+at $m/n=0.1$. Hyperparameters are tuned once (FISTA at 1000 iterations,
+PnP-Flow at 20 steps) and held fixed; we did not retune the step scale for
+other step counts.}
+\label{fig:iters}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{fig_recon.pdf}
+\caption{The first eight test images and their PnP-Flow reconstructions at
+$m/n=0.1$ (matrix seed 0, 20 steps, tuned $\gamma$).}
+\label{fig:recon}
+\end{figure}
+
+\paragraph{Conditioning.} At every ratio, the 0/1 matrix has a condition
+number 6 to 13 times that of $\pm1$ or Gaussian, and the gap widens as $m$
+grows: $\kappa$ goes from 9.0 at 5\% to 75.4 at 50\%
+(Table~\ref{tab:main}). Table~\ref{tab:spectrum} shows why. In the 0/1
+matrices almost exactly half of $\|A\|_F^2$ is along the all-ones direction,
+and $s_{\max}$ grows roughly like $\sqrt{m/2}$ while $s_2$ stays close to 1.
+For $\pm1$ and Gaussian the two largest singular values are nearly equal.
+The all-ones row in $\pm1$ only holds 0.3 to 2\% of the energy.
+
+\paragraph{PnP-Flow on raw 0/1 measurements.} With the gradient step,
+PnP-Flow gets 10.5\,dB (SSIM 0.28) on 0/1 at all four ratios. Over the same
+range $\pm1$ improves from 15.1 to 36.7\,dB. Ten times more 0/1 measurements,
+from 51 to 512, make no difference at all. The reconstructions themselves
+look like clean digits, but they are the wrong digits. In
+Figure~\ref{fig:recon}, none of the eight 0/1 reconstructions matches the
+digit that was measured, which suggests the method is sampling from the prior
+and ignoring $y$. Validation picks $\gamma=2$ for every 0/1
+configuration, and larger values diverge along the all-ones direction. Plugging
+that into eq.~(\ref{eq:grad}), one step removes $2(s_2/s_{\max})^2$ of the
+residual along the second singular direction. That is about 3\% at
+$m/n=0.1$, 1\% at $m/n=0.5$, and even less for the remaining directions.
+
+\paragraph{Preconditioning the data step.} Once the data step is
+preconditioned, 0/1 and $\pm1$ are within 0.3\,dB of each other at every
+ratio (Table~\ref{tab:main}, last column). For 0/1 that is a jump from 10.5
+to 23.9\,dB at $m/n=0.1$, and up to 38.6\,dB at $m/n=0.5$. We expected them
+to match. Under the same seed, both matrices use the same first $m-1$ masks,
+so their row spaces have $m-1$ of $m$ dimensions in common, and
+eq.~(\ref{eq:precond}) moves every direction in that space equally. The large
+$s_{\max}$ stops mattering. In other words the information was in the 0/1
+measurements all along, and the gradient step was what failed to use it.
+
+Two things here we can't fully explain. The tuned $\gamma$ is 2 to 3 for
+both binary matrices, past the exact projection at $\gamma=1$. And Gaussian
+still beats both binary matrices at low ratios (28.2 vs 23.9\,dB at
+$m/n=0.1$), with a larger tuned $\gamma$ of 6 to 8. Our guess is that big
+steps overshoot along the all-ones direction, which the binary matrices
+measure and Gaussian mostly doesn't, but we haven't tested this.
+
+\paragraph{The all-ones row in $\pm1$ matrices.} Under the gradient step,
+$\pm1$ trails Gaussian at low ratios even though the two have almost the same
+singular values. The obvious suspect is the all-ones row in $\pm1$. It
+measures the image mean, and MNIST images have a mean far from zero. So we
+swapped it: we took the row out of $\pm1$ (replacing it with one more random
+$\pm1$ row) and put it into Gaussian (replacing one Gaussian row), retuning
+$\gamma$ each time (Table~\ref{tab:ones}). Without the row, $\pm1$ rises to
+Gaussian's level (27.7 vs 27.6\,dB at $m/n=0.1$). With it, Gaussian drops to
+$\pm1$'s level (21.1 vs 21.4\,dB). At 5\% and 10\% the tuned $\gamma$ tracks
+the row too, settling at 4 with it and 8 without. The gap comes from that one
+row. By $m/n=0.25$ all four versions are within 0.1\,dB of each other.
+
+\begin{table}[t]
+\centering\small
+\input{table_ones.tex}
+\caption{PnP-Flow with the gradient step (20 steps, PSNR in dB, mean over 3
+seeds and 200 test images) with and without the all-ones row.}
+\label{tab:ones}
+\end{table}
+
+\paragraph{FISTA.} FISTA scores well below preconditioned PnP-Flow
+everywhere, and below gradient PnP-Flow except on 0/1, but the
+conditioning effect still shows up, as slower convergence. At $m/n=0.25$,
+after 100 iterations 0/1 is at 12.8\,dB and $\pm1$ at 17.0, and 0/1 only
+catches up by 1000 iterations (17.1 vs 17.1). At $m/n=0.5$ the 100-iteration
+gap is 14.5 vs 21.5\,dB. Here 0/1 is still behind at 1000 iterations (26.2 vs
+27.8) and at 3000 (26.1 vs 27.8). Since $\lambda$ was tuned at 1000
+iterations, we can't say whether more iterations with a retuned $\lambda$
+would close it.
+
+\section{Limitations}
+This is a small study. MNIST digits and a small prior may not reflect what
+happens with natural images or large pretrained models, where the effects
+could be bigger or smaller. Our matrices are simulated and known exactly; a
+real camera would add calibration error. Preconditioning needs the inverse
+of an $m\times m$ matrix. That's cheap at our sizes, but not for large $m$ or
+when $A$ is only available as a fast transform. We also treat the extra
+all-ones shot in the $\pm1$ scheme as free, when in practice it is one more
+exposure. We kept $\gamma$ fixed in the gradient step, where
+\citet{martin2025pnpflow} let it decay over time. The decay scales every
+direction by the same factor, so we expect the same stall, but we haven't
+run it. Finally, we only tried one sparsity method and one flow-matching
+method.
+
+\section{Conclusion}
+On its own, a flow-matching prior does not make raw 0/1 measurements usable.
+With a gradient data step, PnP-Flow ignores them and returns
+samples from the prior. The measurements themselves are fine, though:
+preconditioning the data step brings 0/1 up to the level of differential
+$\pm1$ measurement. So in practice you need either the extra differential
+shot or a preconditioned data step, and the second costs no extra exposure.
+
+\paragraph{Code.} \url{https://github.com/Frederic-xiong/binmask}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

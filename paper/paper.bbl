@@ -1,0 +1,114 @@
+\begin{thebibliography}{15}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Antipa et~al.(2018)Antipa, Kuo, Heckel, Mildenhall, Bostan, Ng, and
+  Waller]{antipa2018diffusercam}
+Nick Antipa, Grace Kuo, Reinhard Heckel, Ben Mildenhall, Emrah Bostan, Ren Ng,
+  and Laura Waller.
+\newblock {DiffuserCam}: Lensless single-exposure {3D} imaging.
+\newblock \emph{Optica}, 5\penalty0 (1):\penalty0 1--9, 2018.
+
+\bibitem[Asif et~al.(2017)Asif, Ayremlou, Sankaranarayanan, Veeraraghavan, and
+  Baraniuk]{asif2017flatcam}
+M.~Salman Asif, Ali Ayremlou, Aswin Sankaranarayanan, Ashok Veeraraghavan, and
+  Richard~G. Baraniuk.
+\newblock {FlatCam}: Thin, lensless cameras using coded aperture and
+  computation.
+\newblock \emph{IEEE Transactions on Computational Imaging}, 3\penalty0
+  (3):\penalty0 384--397, 2017.
+
+\bibitem[Beck and Teboulle(2009)]{beck2009fast}
+Amir Beck and Marc Teboulle.
+\newblock A fast iterative shrinkage-thresholding algorithm for linear inverse
+  problems.
+\newblock \emph{SIAM Journal on Imaging Sciences}, 2\penalty0 (1):\penalty0
+  183--202, 2009.
+
+\bibitem[Bora et~al.(2017)Bora, Jalal, Price, and Dimakis]{bora2017compressed}
+Ashish Bora, Ajil Jalal, Eric Price, and Alexandros~G. Dimakis.
+\newblock Compressed sensing using generative models.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2017.
+
+\bibitem[Cand{\`e}s et~al.(2006)Cand{\`e}s, Romberg, and Tao]{candes2006robust}
+Emmanuel~J. Cand{\`e}s, Justin Romberg, and Terence Tao.
+\newblock Robust uncertainty principles: Exact signal reconstruction from
+  highly incomplete frequency information.
+\newblock \emph{IEEE Transactions on Information Theory}, 52\penalty0
+  (2):\penalty0 489--509, 2006.
+
+\bibitem[Chung et~al.(2023)Chung, Kim, McCann, Klasky, and
+  Ye]{chung2023diffusion}
+Hyungjin Chung, Jeongsol Kim, Michael~T. McCann, Marc~L. Klasky, and Jong~Chul
+  Ye.
+\newblock Diffusion posterior sampling for general noisy inverse problems.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+
+\bibitem[Donoho(2006)]{donoho2006compressed}
+David~L. Donoho.
+\newblock Compressed sensing.
+\newblock \emph{IEEE Transactions on Information Theory}, 52\penalty0
+  (4):\penalty0 1289--1306, 2006.
+
+\bibitem[Duarte et~al.(2008)Duarte, Davenport, Takhar, Laska, Sun, Kelly, and
+  Baraniuk]{duarte2008single}
+Marco~F. Duarte, Mark~A. Davenport, Dharmpal Takhar, Jason~N. Laska, Ting Sun,
+  Kevin~F. Kelly, and Richard~G. Baraniuk.
+\newblock Single-pixel imaging via compressive sampling.
+\newblock \emph{IEEE Signal Processing Magazine}, 25\penalty0 (2):\penalty0
+  83--91, 2008.
+
+\bibitem[Edgar et~al.(2019)Edgar, Gibson, and Padgett]{edgar2019principles}
+Matthew~P. Edgar, Graham~M. Gibson, and Miles~J. Padgett.
+\newblock Principles and prospects for single-pixel imaging.
+\newblock \emph{Nature Photonics}, 13:\penalty0 13--20, 2019.
+
+\bibitem[Ferri et~al.(2010)Ferri, Magatti, Lugiato, and
+  Gatti]{ferri2010differential}
+F.~Ferri, D.~Magatti, L.~A. Lugiato, and A.~Gatti.
+\newblock Differential ghost imaging.
+\newblock \emph{Physical Review Letters}, 104:\penalty0 253603, 2010.
+\newblock \doi{10.1103/PhysRevLett.104.253603}.
+
+\bibitem[LeCun et~al.(1998)LeCun, Bottou, Bengio, and
+  Haffner]{lecun1998gradient}
+Yann LeCun, L{\'e}on Bottou, Yoshua Bengio, and Patrick Haffner.
+\newblock Gradient-based learning applied to document recognition.
+\newblock \emph{Proceedings of the IEEE}, 86\penalty0 (11):\penalty0
+  2278--2324, 1998.
+
+\bibitem[Lipman et~al.(2023)Lipman, Chen, Ben-Hamu, Nickel, and
+  Le]{lipman2023flow}
+Yaron Lipman, Ricky T.~Q. Chen, Heli Ben-Hamu, Maximilian Nickel, and Matt Le.
+\newblock Flow matching for generative modeling.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+
+\bibitem[Liu et~al.(2023)Liu, Gong, and Liu]{liu2023flow}
+Xingchao Liu, Chengyue Gong, and Qiang Liu.
+\newblock Flow straight and fast: Learning to generate and transfer data with
+  rectified flow.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+
+\bibitem[Martin et~al.(2025)Martin, Gagneux, Hagemann, and
+  Steidl]{martin2025pnpflow}
+S{\'e}gol{\`e}ne Martin, Anne Gagneux, Paul Hagemann, and Gabriele Steidl.
+\newblock {PnP-Flow}: Plug-and-play image restoration with flow matching.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2025.
+\newblock arXiv:2410.02423.
+
+\bibitem[Wang et~al.(2023)Wang, Yu, and Zhang]{wang2023ddnm}
+Yinhuai Wang, Jiwen Yu, and Jian Zhang.
+\newblock Zero-shot image restoration using denoising diffusion null-space
+  model.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+\newblock arXiv:2212.00490.
+
+\end{thebibliography}

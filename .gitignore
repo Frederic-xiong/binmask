@@ -1,0 +1,10 @@
+data/
+__pycache__/
+NOTES_private.md
+*.log
+summary.txt
+samples.png
+paper/*.aux
+paper/*.log
+paper/*.blg
+paper/*.out
